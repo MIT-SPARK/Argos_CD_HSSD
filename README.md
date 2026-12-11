@@ -1,3 +1,108 @@
+# Argos-CD-HSSD generation
+
+This repository generates **Argos-CD-HSSD**, the synthetic HSSD part of the Argos-CD scene change
+detection benchmark from **Argos: Adapt Rich Geometric Priors for Generalizable Online
+Scene-Change-Detection** ([project page](https://www.multyxu.com/argos/),
+[arXiv:2610.10181](https://arxiv.org/abs/2610.10181), [code](https://github.com/MIT-SPARK/Argos)).
+The released dataset is on [Hugging Face](https://huggingface.co/datasets/MultyXu/Argos-CD); use
+this code to regenerate it or to build variants.
+
+It is a fork of the [HSSD repository](https://github.com/3dlg-hcvc/hssd): our code is in
+`scripts/change_detection/`, and the original HSSD README follows [below](#hssd-habitat-synthetic-scene-dataset).
+
+For every HSSD scene, the pipeline:
+
+1. samples 3 object subsets ("states") of the scene, removing objects together with everything
+   resting on them, and keeping doors and stairs;
+2. plans a camera trajectory per state that sees every object (set cover over rendered
+   visibility, then a shortest route), and matches frames across trajectories;
+3. renders each state along its trajectory, with change masks for every pair of states
+   (objects present in one state but not the other).
+
+## Setup
+
+```bash
+git clone --recursive https://github.com/MIT-SPARK/Argos_CD_HSSD.git
+cd Argos_CD_HSSD
+
+conda create -n hssd python=3.9 -y && conda activate hssd
+# habitat-sim 0.3.0 (we built it from source at tag v0.3.0; the conda package should also work)
+conda install habitat-sim=0.3.0 -c conda-forge -c aihabitat
+pip install -e habitat-lab/habitat-lab   # submodule, v0.3.0
+pip install ortools elkai numpy-quaternion scipy pyyaml imageio imageio-ffmpeg matplotlib tqdm pytest
+```
+
+Download HSSD (accept its terms on Hugging Face first) into `data/scene_datasets/hssd-hab`:
+
+```bash
+git lfs install
+git clone https://huggingface.co/datasets/hssd/hssd-hab data/scene_datasets/hssd-hab
+```
+
+## Generate the dataset
+
+Run from `scripts/change_detection/`. `--split` takes `train` or `val` from
+`configs/scene_cd_splits.yaml` (143 and 25 scenes; `val` is written as `test`). Each step also takes
+`--scene-id <id>`; trajectory generation and rendering run `--jobs N` scenes in parallel and
+skip scenes that are already done.
+
+```bash
+cd scripts/change_detection
+
+# 1. Sample 3 states per scene (builds the object bounding-box cache on first use)
+python sample_scene_states.py --split train
+python sample_scene_states.py --split val
+
+# 2. One coverage trajectory per state, plus cross-trajectory frame matches
+python generate_trajectories.py --split train --jobs 4
+python generate_trajectories.py --split val --jobs 4
+
+# 3. Render RGB and change masks into data/HSSD_CD/{train,test}
+python render_all_hssd_states.py --split train --jobs 3
+python render_all_hssd_states.py --split val --jobs 3
+
+# 4. (Optional) one tar per scene, as uploaded to Hugging Face
+python tar_hssd_cd.py --splits train test --verify
+```
+
+All parameters are in `configs/hssd_cd_default.yaml` and the scripts' defaults, which are the
+values used for the release; a partial YAML passed with `--config` overrides individual keys.
+We checked that sampling and trajectory generation reproduce the released files exactly. One
+training scene (`108736611_177263226`) failed to render in our run, so the release has 142
+training scenes.
+
+Intermediate files go to `data/scene_datasets/hssd-hab/`: generated states in `scenes-cd/`, and
+per-scene metadata (object lists, coverage plans, trajectories, frame matches) in
+`scenes-cd-meta/<scene_id>/`. Each output scene folder looks like:
+
+```
+data/HSSD_CD/train/<scene_id>/
+    scene{0,1,2}.mp4, scene{0,1,2}_frames/scene{i}_%04d.jpg      RGB, 512x512, 30 fps
+    change_mask_scene{i}_to_scene{j}.mp4 (+ _frames/)             mask aligned to state j
+    change_mask_scene{i}_to_scene{j}_overlay.mp4                  for viewing only
+    manifest.json
+```
+
+`notebook_coverage_plan.py` and `notebook_view_matching.py` walk through the planning and the
+frame matching step by step; `render_trajectory.py` renders one
+state along any trajectory, and `capture_trajectory_interactive.py` records one by hand. Unit
+tests: `python -m pytest scripts/change_detection/tests`.
+
+## Citation
+
+```bibtex
+@article{xu2026argos,
+  title   = {Argos: Adapt Rich Geometric Priors for Generalizable Online Scene-Change-Detection},
+  author  = {Xu, Ruihan and Yoon, Jiae and Zhou, Kaichen and Kim, Ue-Hwan and Carlone, Luca},
+  journal = {arXiv preprint arXiv:2610.10181},
+  year    = {2026}
+}
+```
+
+Please also cite HSSD (below).
+
+---
+
 HSSD: Habitat Synthetic Scene Dataset
 ==================================
 

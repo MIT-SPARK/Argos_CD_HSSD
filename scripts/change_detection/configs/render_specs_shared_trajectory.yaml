@@ -1,0 +1,7 @@
+# Example --spec-config for render_all_hssd_states.py: [state_i, state_j, traj_i, traj_j].
+# Renders every pair of 3 states along the same trajectory 00 (one shared camera path).
+# The default, without --spec-config, is [a, b, a, b]: one trajectory per state.
+specs:
+  - [0, 1, 0, 0]
+  - [0, 2, 0, 0]
+  - [1, 2, 0, 0]

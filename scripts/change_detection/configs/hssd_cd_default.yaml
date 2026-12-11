@@ -1,0 +1,49 @@
+# Default pipeline config; these values produced the released Argos-CD-HSSD.
+# Pass --config <partial.yaml> to override only some keys. `plan_name` namespaces the cached
+# plans and trajectories, so several configs can coexist per scene.
+
+plan_name: default
+
+# Trajectory i uses seed_base + i (plan, island, start point, CP-SAT); --seed-base overrides it.
+seed_base: 0
+
+# eye_height_m and hfov_degrees are shared by planning and rendering.
+# planning_resolution: visibility and footprint sims (min_pixels is judged at this resolution).
+# render_resolution: the output frames.
+camera:
+  eye_height_m: 1.5
+  hfov_degrees: 90.0
+  planning_resolution: [256, 256]
+  render_resolution: [512, 512]
+
+coverage_plan:
+  spacing_m: 1.5
+  yaw_count: 8
+  pitch_degrees: [-20.0, 0.0, 20.0]
+  min_pixels: 200
+  target_fraction: 0.90
+  max_extra: 200
+  meters_per_pixel: 0.05
+  use_ortools_set_cover: true
+  use_ortools_routing: false
+
+trajectory:
+  walk_step_m: 0.15
+  rotation_step_deg: 10.0
+  dwell_frames: 2
+  fps: 30.0
+  face_forward_before_move: true
+
+dataset:
+  overlay: true
+
+# Top-k frame matches between trajectories (view_matching.py). The default ranking is
+# combine_alpha * coverage + (1 - combine_alpha) * pose similarity (distance and yaw falloff).
+view_match:
+  enabled: true
+  k: 5
+  meters_per_pixel: 0.05
+  max_line_len_px: 200.0
+  combine_alpha: 0.7
+  pose_dist_scale_m: 2.0
+  pose_angle_scale_deg: 60.0
