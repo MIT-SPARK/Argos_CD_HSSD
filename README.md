@@ -29,15 +29,19 @@ conda create -n hssd python=3.9 -y && conda activate hssd
 # habitat-sim 0.3.0 (we built it from source at tag v0.3.0; the conda package should also work)
 conda install habitat-sim=0.3.0 -c conda-forge -c aihabitat
 pip install -e habitat-lab/habitat-lab   # submodule, v0.3.0
-pip install ortools elkai numpy-quaternion scipy pyyaml imageio imageio-ffmpeg matplotlib tqdm pytest
+# The conda habitat-sim 0.3.0 package needs numpy < 1.24 (otherwise habitat fails to import).
+# The release was generated with habitat-sim built from source, numpy 1.26.4 and ortools 9.15;
+# trajectories reproduce exactly with those versions.
+pip install "numpy<1.24" ortools elkai numpy-quaternion scipy pyyaml imageio imageio-ffmpeg matplotlib tqdm pytest
 ```
 
 Download HSSD (accept its terms on Hugging Face first) into `data/scene_datasets/hssd-hab`:
 
 ```bash
-git lfs install
-git clone https://huggingface.co/datasets/hssd/hssd-hab data/scene_datasets/hssd-hab
+hf download hssd/hssd-hab --repo-type dataset --local-dir data/scene_datasets/hssd-hab
 ```
+
+(`git clone` of the same repository also works but keeps a second copy of the files in `.git/lfs`.)
 
 ## Generate the dataset
 
@@ -82,6 +86,10 @@ data/HSSD_CD/train/<scene_id>/
     change_mask_scene{i}_to_scene{j}_overlay.mp4                  for viewing only
     manifest.json
 ```
+
+In the Argos repository (and the Hugging Face release), `data/HSSD_CD/{train,test}/` becomes
+`Data/Argos_CD/hssd/{train,test}/`, and the frame matches in
+`data/scene_datasets/hssd-hab/scenes-cd-meta/` become `Data/Argos_CD/hssd/scenes-cd-meta/`.
 
 `notebook_coverage_plan.py` and `notebook_view_matching.py` walk through the planning and the
 frame matching step by step; `render_trajectory.py` renders one
