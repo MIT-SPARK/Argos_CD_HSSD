@@ -88,6 +88,13 @@ frame matching step by step; `render_trajectory.py` renders one
 state along any trajectory, and `capture_trajectory_interactive.py` records one by hand. Unit
 tests: `python -m pytest scripts/change_detection/tests`.
 
+## License
+
+The Argos-CD-HSSD generation code (`scripts/change_detection/`) is released under the
+[MIT License](LICENSE). The rest of the repository is the upstream HSSD code and keeps its
+original terms, and the HSSD scenes are subject to the
+[HSSD dataset terms](https://huggingface.co/datasets/hssd/hssd-hab).
+
 ## Citation
 
 ```bibtex
