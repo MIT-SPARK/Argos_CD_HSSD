@@ -302,8 +302,9 @@ def render_change_masks_for_pair(
     manifest["pairs"][f"{idx_a}_vs_{idx_b}"] = {
         "scene_handle_a": scene_handle_a,
         "scene_handle_b": scene_handle_b,
-        "trajectory_a": str(trajectory_path_a),
-        "trajectory_b": str(trajectory_path_b),
+        # Relative to the dataset root: scenes-cd-meta/<scene_id>/<trajectory>.json.
+        "trajectory_a": "/".join(Path(trajectory_path_a).parts[-3:]),
+        "trajectory_b": "/".join(Path(trajectory_path_b).parts[-3:]),
         "change_semantic_id": CHANGE_SEMANTIC_ID,
         "num_kept_a": len(kept_a),
         "num_kept_b": len(kept_b),
